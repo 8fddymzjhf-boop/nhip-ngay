@@ -106,6 +106,7 @@ form.add input{flex:1;font-size:16px;min-height:46px;padding:10px 12px;border-ra
 form.add input.tmi{flex:none;width:104px;padding:10px 6px}
 .num{width:26px;color:var(--teal);flex:none}
 .grid .sep{grid-column:1/-1;height:1px;background:var(--line);padding:0;margin:4px 0}
+.dnote{padding:8px 0;border-top:1px solid var(--line)}.dnote b{font-size:14px}.dnote p{margin:2px 0 0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
 textarea{width:100%;min-height:84px;font-size:16px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);resize:vertical}
 .goal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
 .goal h3{margin:0;font-size:18px;font-weight:800;line-height:1.25}
@@ -221,6 +222,7 @@ nav.tabs svg{width:26px;height:26px}
    <div id="carryBox"></div>
   </section>
   <div id="soRest"></div>
+  <section id="dnBox"><h2>📝 Ghi chú cuối ngày</h2><textarea id="dn" placeholder="Hôm nay làm tốt gì? Bài học? Mai sửa gì?" maxlength="600" aria-label="Ghi chú cuối ngày"></textarea></section>
   <div id="bRemind"></div>
   <section id="wpBox">
    <h2>Ưu tiên tuần <a href="#tuan" style="font-size:14px;font-weight:500;color:var(--teal);text-decoration:none;padding:10px 0">Xem tuần</a></h2>
@@ -239,7 +241,7 @@ nav.tabs svg{width:26px;height:26px}
   </section>
   <section><h2>Sổ trong tuần</h2><div class="grid" id="wGrid"></div><p class="hint">Chạm vào chấm để tích bù ngày đã qua. Dấu chấm mờ là ngày việc đó không lặp.</p></section>
   <section><h2>Việc ưu tiên trong tuần</h2><div class="card" id="wPri"></div></section>
-  <section><h2>Ghi chú tuần</h2><div id="wFocus"></div></section>
+  <section><h2>Ghi chú tuần</h2><div id="wFocus"></div><div id="wNotes"></div></section>
  </div>
 
  <div class="view" id="v-nam">
@@ -361,7 +363,7 @@ const byTime=l=>l.map((x,n)=>[x,n]).sort((a,b)=>((a[0].h?0:1)-(b[0].h?0:1))||(a[
 const thuTxt=t=>!t.length?'Mọi ngày':t.length===5&&t.join()==='0,1,2,3,4'?'T2–T6':t.map(n=>THU[n]).join(', ');
 const nowHM=()=>new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()).replace(/^24/,'00');
 let editV=null;const reEd=()=>{const a=document.activeElement;if(a&&a.blur&&a.matches&&a.matches('[data-live]'))a.blur();rHabEdit()};
-const day=k=>{const o=D['d'+k]||{};return{t:Array.isArray(o.t)?o.t:[],h:o.h&&typeof o.h==='object'?o.h:{}}};
+const day=k=>{const o=D['d'+k]||{};return{t:Array.isArray(o.t)?o.t:[],h:o.h&&typeof o.h==='object'?o.h:{},n:typeof o.n==='string'?o.n:''}};
 function tickMap(y){const out={},p='d'+y+'-';for(const k in D){if(k.indexOf(p)!==0)continue;const h=D[k]&&D[k].h;if(!h||typeof h!=='object')continue;const m=+k.slice(6,8)-1;for(const i in h){if(!h[i])continue;(out[i]||(out[i]=Array(12).fill(0)))[m]++}}return out}
 const goalDocs=()=>Object.entries(D).filter(([k,g])=>k.startsWith('g_')&&g&&!g.del);
 const goals=y=>{const tm=tickMap(y);return goalDocs().filter(([k,g])=>g.y===y).map(([k,g])=>{const dm=Array.from({length:12},(_,i)=>+(g.d&&g.d[i])||0),tk=Array(12).fill(0),lk=Array.isArray(g.lk)?g.lk:[];
@@ -427,6 +429,7 @@ function rToday(){
   r+=`<section class="grp"><h3>${lab}</h3><div class="card">${l.map(x=>soRow(x,!!d.h[x.i],sel,fut,0,x.i===nxI)).join('')}</div></section>`}
  if(nt.length)r+=`<section class="grp"><h3>🙏 Nghi thức MT</h3><div class="card">${nt.map((x,n)=>soRow({i:x.i,t:x.t,h:'',d:'',ghi:''},!!d.h[x.i],sel,fut,n+1)).join('')}</div></section>`;
  $('#soRest').innerHTML=r;
+ {const dn=$('#dn');dn.dataset.k=sel;if(document.activeElement!==dn&&dn.value!==d.n)dn.value=d.n}
  rRemind();
  const wr='w'+mondayOf(today),wl=listOf('wp',wr,0),open=wl.filter(t=>!t.d);
  $('#wpBox').hidden=sel!==today&&!wl.length;
@@ -459,6 +462,7 @@ function rWeek(){
  $('#wGrid').innerHTML=g;
  $('#wPri').innerHTML=itemsHTML('wp','w'+mon,0,listOf('wp','w'+mon,0),null,'Tuần này 3 việc nào làm xong là đáng nhất?')+addForm('wp','w'+mon,0,'Thêm việc ưu tiên tuần…');
  const wf=D['w'+mon]||{};
+ {const dl=days.filter(k=>day(k).n.trim());$('#wNotes').innerHTML=dl.length?'<h3 style="margin:14px 0 4px;font-size:15px">📝 Ghi chú các ngày</h3>'+dl.map(k=>`<div class="dnote"><b>${WD[dow(k)]} ${dm(k)}</b><p>${esc(day(k).n)}</p></div>`).join(''):''}
  $('#wFocus').innerHTML=`<textarea id="wf" data-live data-w="${mon}" placeholder="Điều rút ra, việc cần nhớ cho tuần sau…" maxlength="600">${esc(wf.x||'')}</textarea>`;
 }
 function rGoals(){
@@ -693,6 +697,11 @@ document.addEventListener('change',e=>{
   if(f==='t'){if(!v)return;x.t=v}else if(f==='h')x.h=hm(v);else if(f==='g'){if(GOK[v])x.g=v}else x[f]=v;setCfg(h);if(f==='g'||f==='h')setTimeout(()=>{el.blur();rHabEdit()},0)}
  else if(el.dataset.nt!==undefined){const c=cfg().nt,i=+el.dataset.nt;if(c[i]&&el.value.trim()){c[i].t=el.value.trim();setCfg(null,c)}}
 });
+let dnT,dnP=null;const dnFlush=()=>{if(dnP){clearTimeout(dnT);const f=dnP;dnP=null;f()}};
+document.addEventListener('input',e=>{const el=e.target;if(el.id==='dn'){const k=el.dataset.k,v=el.value;if(!k)return;clearTimeout(dnT);dnP=()=>{const o=clone(day(k));if(v.trim())o.n=v;else delete o.n;put('d'+k,o,true)};dnT=setTimeout(dnFlush,600)}});
+document.addEventListener('focusout',e=>{if(e.target.id==='dn')dnFlush()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)dnFlush()});
+window.addEventListener('pagehide',dnFlush);
 let wfT;document.addEventListener('input',e=>{const el=e.target;if(el.id==='wf'){clearTimeout(wfT);const w=el.dataset.w,v=el.value;wfT=setTimeout(()=>{const o=clone(D['w'+w]||{});o.x=v;put('w'+w,o,true)},600)}});
 document.addEventListener('focusout',e=>setTimeout(()=>{if(e.target.dataset&&e.target.dataset.te&&editT){editT=null;pending=true}if(pending)render()},0));
 document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details[data-g]')){d.open?openG.add(d.dataset.g):openG.delete(d.dataset.g)}},true);
