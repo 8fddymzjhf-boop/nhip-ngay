@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>Hộp hỏi chung</title>
+<meta name="claude:search" content="Trang gõ một câu hỏi rồi bấm một nút để chép câu đó và mở Claude Code, ChatGPT, NotebookLM, Grok hoặc AI tự thêm. Có ô bối cảnh chung tự dán kèm mỗi câu, kiểu nhờ soát lại, nhờ nói đơn giản và danh sách câu đã hỏi. Nền xanh trời, các ô màu lớn, dùng trên điện thoại. Còn gọi là bảng mở nhanh nhiều AI, AI launcher.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#eef5fb);--sky:light-dark(#4fb3e8,#14507a);--box:light-dark(#fff,#0b1726);--soft:light-dark(#4d5d70,#a9bccd);--line:light-dark(#cfdce6,#294058);--on:light-dark(#10223a,#eef5fb);--onink:light-dark(#fff,#0b1726)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sky);color:var(--on);padding:20px max(5vw,16px) 18px}
+header>*,section>*{max-width:900px;margin-inline:auto}
+h1{font-size:32px;line-height:1.1;font-weight:700;margin-block:0 12px}
+textarea{display:block;width:100%;min-height:132px;padding:14px;border:0;border-radius:12px;background:var(--box);color:var(--ink);font:inherit;font-size:17px;resize:vertical}
+textarea::placeholder{color:var(--soft)}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:0;background:none}
+:focus-visible{outline:3px solid #ff7a1a;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.row button{padding:8px 14px;border-radius:22px;border:2px solid var(--on);font-weight:600;font-size:15px}
+.row button[aria-pressed=true]{background:var(--on);color:light-dark(#fff,#0b1726)}
+.tools button:not(#kem){border-color:transparent;text-decoration:underline;text-underline-offset:4px;padding-inline:4px;margin-left:8px}
+#tin{min-height:24px;margin:6px auto 0;font-weight:600;font-size:15px}
+nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+nav a{min-height:132px;padding:16px max(2.5vw,16px);text-decoration:none;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+nav b{font-size:21px;line-height:1.15;font-weight:700}nav span{font-size:14px;line-height:1.4}
+nav a:active{filter:brightness(.92)}
+#cc{background:#ff7a1a;color:#10223a}#gpt{background:light-dark(#10223a,#dfeaf3);color:light-dark(#fff,#0b1726)}
+#nb{background:#ffd23f;color:#10223a}#grok{background:light-dark(#dceffa,#1d3550);color:var(--ink)}
+@media(min-width:760px){nav{grid-template-columns:repeat(4,minmax(0,1fr))}nav a{min-height:180px}}
+section{padding:26px max(5vw,16px) 40px}
+h2{font-size:20px;margin-block:0 6px}
+ul{list-style:none;padding:0}
+li{display:flex;gap:8px;border-bottom:1px solid var(--line);align-items:center}
+li button:first-child{flex:1;text-align:left;padding:10px 0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+li button+button{font-size:14px;color:var(--soft);padding:0 6px}
+nav a.them{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);min-height:92px}
+nav a.them:nth-of-type(odd){border-right:1px solid var(--line)}
+section .row{margin-bottom:10px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end;margin-top:14px}
+label{font-size:15px;font-weight:600}
+input{display:block;width:100%;min-height:46px;margin-top:4px;padding:8px 12px;border:1px solid var(--soft);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+form button{background:#ff7a1a;color:#10223a;font-weight:700;border-radius:10px;min-height:46px}
+#them,.noi{padding-top:0}
+#bc{border:1px solid var(--soft);font-size:16px}h2 label{font:inherit}
+.nho{color:var(--soft);font-size:14px;margin-block:12px 0}
+</style></head><body>
+<header>
+<h1>Hỏi AI nào?</h1>
+<textarea id="cau" aria-label="Câu hỏi" placeholder="Gõ hoặc đọc câu hỏi ở đây, rồi bấm một AI bên dưới"></textarea>
+<div class="row" id="kieu" role="group" aria-label="Kiểu hỏi"><button type="button" data-k="thang">Hỏi thẳng</button><button type="button" data-k="soat">Nhờ soát lại</button><button type="button" data-k="gon">Nói đơn giản</button></div>
+<div class="row tools"><button type="button" id="kem" aria-pressed="false">Kèm bối cảnh</button><button type="button" id="chep">Chỉ chép</button><button type="button" id="xoa">Xoá ô</button></div>
+<p id="tin" role="status"></p>
+</header>
+<nav aria-label="Chép câu hỏi và mở AI">
+<a id="cc" href="https://claude.ai/code"><b>Claude Code</b><span>Làm việc trên máy, viết và sửa app</span></a>
+<a id="gpt" href="https://chatgpt.com/"><b>ChatGPT</b><span>Hỏi thêm ý kiến, soát câu trả lời</span></a>
+<a id="nb" href="https://notebooklm.google.com/"><b>NotebookLM</b><span>Hỏi trong tài liệu đã tải lên</span></a>
+<a id="grok" href="https://grok.com/"><b>Grok</b><span>Tin mới, chuyện trên mạng X</span></a>
+</nav>
+<section id="bcs">
+<h2><label for="bc">Bối cảnh chung cho mọi AI</label></h2>
+<textarea id="bc" placeholder="Ví dụ: Tôi là ai, đang làm việc gì, muốn AI trả lời kiểu nào."></textarea>
+<div class="row"><button type="button" id="chepbc">Chép riêng bối cảnh</button></div>
+<p class="nho" id="tin3" role="status"></p>
+<p class="nho">Viết một lần, mỗi câu hỏi sẽ tự kèm đoạn này. AI của hãng khác sẽ đọc được, nên đừng ghi mật khẩu hay số tài khoản.</p>
+</section>
+<section class="noi">
+<h2>Câu đã hỏi</h2>
+<ul id="ds"></ul>
+<p class="nho" id="trong">Chưa có câu nào. Bấm một AI thì câu hỏi được giữ lại ở đây.</p>
+<p class="nho">Câu hỏi chỉ lưu trên máy này, giữ 12 câu gần nhất. Bấm vào câu để dùng lại.</p>
+</section>
+<section id="them">
+<h2>Thêm AI khác</h2>
+<div class="row" id="goiy" role="group" aria-label="AI gợi ý"></div>
+<form id="f"><label>Tên AI<input id="ten" autocomplete="off" maxlength="24"></label><label>Địa chỉ trang<input id="link" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="https://"></label><button>Thêm vào bảng</button></form>
+<p class="nho" id="tin2" role="status"></p>
+<ul id="dsai"></ul>
+</section>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='hop-chung-1';
+const TRUOC={soat:'Dưới đây là câu trả lời của một AI khác. Hãy soát giúp: chỗ nào sai, chỗ nào thiếu, con số nào cần tính lại. Nói ngắn, tiếng Việt đơn giản.\n\n'};
+const SAU={gon:'\n\nTrả lời ngắn, tiếng Việt đời thường, kèm 1 ví dụ số nhỏ.'};
+const GOI={thang:'Gõ hoặc đọc câu hỏi ở đây, rồi bấm một AI bên dưới',soat:'Dán câu trả lời của AI này vào đây, rồi bấm AI khác để nhờ soát',gon:'Gõ câu hỏi, AI sẽ được dặn trả lời ngắn và dễ hiểu'};
+const GOIY=[['Gemini','https://gemini.google.com/app'],['Perplexity','https://www.perplexity.ai/'],['DeepSeek','https://chat.deepseek.com/'],['Copilot','https://copilot.microsoft.com/']];
+const sach=u=>{try{const x=new URL(/^[a-z]+:/i.test(u)?u:'https://'+u);return x.protocol==='https:'&&x.hostname.includes('.')?x.href:''}catch(e){return''}};
+let s={t:'',k:'thang',ds:[],ai:[],bc:'',kem:true},cu=null;
+const nap=d=>{if(d&&typeof d==='object')s={t:String(d.t||''),k:GOI[d.k]?d.k:'thang',ds:Array.isArray(d.ds)?d.ds.filter(x=>x&&x.t).slice(0,12):[],ai:Array.isArray(d.ai)?d.ai.filter(x=>x&&x.ten&&sach(x.u)).slice(0,12):[],bc:String(d.bc||''),kem:d.kem!==false}};
+const luu=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
+const tin=x=>{$('tin').textContent=x};
+const coBc=()=>s.kem&&!!s.bc.trim();
+const ghep=()=>s.t.trim()?(coBc()?'Bối cảnh:\n'+s.bc.trim()+'\n\nCâu hỏi:\n':'')+(TRUOC[s.k]||'')+s.t.trim()+(SAU[s.k]||''):'';
+const veKem=()=>{$('kem').setAttribute('aria-pressed',coBc());$('kem').textContent=(coBc()?'✓ ':'')+'Kèm bối cảnh'};
+const nut=(chu,f,nhan)=>{const b=document.createElement('button');b.type='button';b.textContent=chu;if(nhan)b.setAttribute('aria-label',nhan);b.onclick=f;return b};
+const ve=()=>{
+  if($('cau').value!==s.t)$('cau').value=s.t;
+  if($('bc').value!==s.bc)$('bc').value=s.bc;veKem();
+  $('cau').placeholder=GOI[s.k];
+  document.querySelectorAll('#kieu button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===s.k));
+  $('xoa').textContent=cu!==null&&!s.t?'Lấy lại chữ vừa xoá':'Xoá ô';
+  $('trong').hidden=s.ds.length>0;
+  document.querySelectorAll('nav a.them').forEach(a=>a.remove());
+  s.ai.forEach(x=>{const a=document.createElement('a'),b=document.createElement('b');a.className='them';a.href=sach(x.u);b.textContent=x.ten;a.append(b);document.querySelector('nav').append(a)});
+  $('goiy').replaceChildren(...GOIY.filter(g=>!s.ai.some(x=>x.u===g[1])).map(g=>nut('+ '+g[0],()=>gan(g[0],g[1]))));
+  $('dsai').replaceChildren(...s.ai.map((x,i)=>{const li=document.createElement('li');li.append(nut(x.ten,()=>{$('ten').value=x.ten;$('link').value=x.u}),nut('Bỏ',()=>{s.ai.splice(i,1);luu();ve();$('tin2').textContent='Đã bỏ '+x.ten+'.'},'Bỏ '+x.ten+' khỏi bảng'));return li}));
+  $('ds').replaceChildren(...s.ds.map((x,i)=>{const li=document.createElement('li');
+    li.append(nut(x.t,()=>{s.t=x.t;s.k=GOI[x.k]?x.k:'thang';xong('Đã đưa câu cũ lên ô.');scrollTo(0,0)}),nut('Xoá',()=>{s.ds.splice(i,1);xong('')},'Xoá câu này khỏi danh sách'));return li}));
+};
+const gan=(ten,u)=>{u=sach(u.trim());ten=ten.trim();const m=$('tin2');
+  if(!ten||!u){m.textContent='Cần đủ tên và địa chỉ, ví dụ https://gemini.google.com';return false}
+  if(s.ai.length>=12&&!s.ai.some(x=>x.ten===ten)){m.textContent='Bảng đã đủ 12 AI thêm. Bỏ bớt một AI rồi thêm lại.';return false}
+  s.ai=[...s.ai.filter(x=>x.ten!==ten&&x.u!==u),{ten,u}];luu();ve();m.textContent='Đã thêm '+ten+' vào bảng nút phía trên.';return true};
+const xong=x=>{luu();ve();tin(x)};
+const chepTay=x=>{const a=document.createElement('textarea');a.value=x;a.readOnly=true;a.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';document.body.append(a);a.select();a.setSelectionRange(0,x.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok};
+const chep=async x=>{const ok=chepTay(x);try{await navigator.clipboard.writeText(x);return true}catch(e){return ok}};
+const giu=()=>{const t=s.t.trim();s.ds=[{t,k:s.k},...s.ds.filter(x=>x.t!==t)].slice(0,12)};
+const HONG='Máy không cho chép tự động. Giữ ngón tay vào ô chữ để chép tay.';
+$('cau').addEventListener('input',e=>{s.t=e.target.value;cu=null;luu();$('xoa').textContent='Xoá ô';tin('')});
+$('kieu').addEventListener('click',e=>{const k=e.target.dataset.k;if(k){s.k=k;xong('')}});
+$('bc').addEventListener('input',e=>{const tr=!s.bc.trim();s.bc=e.target.value;if(tr&&s.bc.trim())s.kem=true;luu();veKem();$('tin3').textContent=''});
+$('kem').onclick=()=>{if(!s.bc.trim()){tin('Chưa có bối cảnh. Viết vào ô vừa mở.');$('bc').focus();return}s.kem=!s.kem;xong(s.kem?'Câu hỏi sẽ kèm bối cảnh.':'Câu hỏi đi một mình.')};
+$('chepbc').onclick=async()=>{const x=s.bc.trim();$('tin3').textContent=!x?'Ô bối cảnh đang trống.':await chep(x)?'Đã chép bối cảnh.':HONG};
+$('chep').onclick=async()=>{const x=ghep();if(!x)return tin('Ô đang trống.');tin(await chep(x)?'Đã chép.':HONG)};
+$('xoa').onclick=()=>{if(cu!==null&&!s.t){s.t=cu;cu=null}else if(s.t){cu=s.t;s.t=''}xong('')};
+$('f').addEventListener('submit',e=>{e.preventDefault();if(gan($('ten').value,$('link').value))$('ten').value=$('link').value=''});
+document.querySelector('nav').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;
+  const x=ghep(),ten=a.querySelector('b').textContent;if(!x)return tin('Ô trống nên chỉ mở '+ten+'.');
+  const p=chep(x);giu();xong('Đang chép…');p.then(ok=>tin(ok?'Đã chép. Sang '+ten+' bấm giữ ô chat rồi chọn Dán.':HONG));
+});
+try{nap(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const h=window.claude?.hot;h?.snapshot?.(()=>({...s,ten:$('ten').value,link:$('link').value}));
+const mo=d=>{if(d&&d.k){nap(d);$('ten').value=d.ten||'';$('link').value=d.link||''}ve()};
+h?.ready?h.ready(mo):mo(h?.data);
+}
+</script></body></html>
