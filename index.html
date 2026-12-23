@@ -611,8 +611,42 @@ function rRemind(){
  const lb=lastBk(),days=lb?Math.floor((Date.now()-lb)/864e5):null;
  $('#bRemind').innerHTML=hasData()&&(days===null||days>=7)?`<p class="hint warn" style="margin-top:16px">${days===null?'Chưa sao lưu lần nào.':'Đã '+days+' ngày chưa sao lưu.'} <button class="x" data-act="backup" style="width:auto;color:var(--teal);font-size:14px;padding:0 6px">Sao lưu ngay</button></p>`:'';
 }
-function rBackup(){const lb=lastBk();$('#bInfo').textContent=lb?'Lần sao lưu gần nhất: '+new Date(lb).toLocaleDateString('vi-VN'):'Chưa sao lưu lần nào.'}
+function rBackup(){const lb=lastBk();const t=+lsGet(DBT);$('#bInfo').textContent=(lb?'Lần sao lưu gần nhất: '+new Date(lb).toLocaleDateString('vi-VN'):'Chưa sao lưu lần nào.')+(lsGet(KH)?' · Tự cập nhật Sổ: đang bật'+(t?', lần cuối '+new Date(t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'numeric'}):''):'')}
+// --- tự cập nhật mẫu Sổ: so.enc đã mã hoá AES-GCM, chìa chỉ nằm trên máy này ---
+const KH='nhipngay.khoa',GOC='nhipngay.goc',DBT='nhipngay.dbt';
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+const b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const cuaToi=i=>{const m=i.replace(/^v/,'');const t=parseInt(m.slice(0,8),36);return m.length>8&&t>17e11&&t<25e11};
+function tronSo(xa,goc){
+ const sx=x=>{const{i,g,t,h,thu,d,ghi}=x;return JSON.stringify([i,g,t,h,thu,d,ghi])},byId=l=>new Map(l.map(x=>[x.i,x]));
+ const c=cfg(),r=xa.viec.map(normI).filter(x=>x.t),rm=byId(r),bm=goc?byId(goc.viec.map(normI).filter(x=>x.t)):null,lm=byId(c.h);
+ const doi=x=>!bm||!bm.has(x.i)||sx(bm.get(x.i))!==sx(x);
+ let out;
+ if(!bm)out=r.concat(c.h.filter(x=>!rm.has(x.i)&&cuaToi(x.i)));
+ else{
+  out=c.h.filter(x=>rm.has(x.i)||!bm.has(x.i)||sx(bm.get(x.i))!==sx(x)).map(x=>rm.has(x.i)&&doi(rm.get(x.i))?rm.get(x.i):x);
+  r.forEach((x,n)=>{if(lm.has(x.i)||!doi(x))return;let j=-1;for(let q=n-1;q>=0&&j<0;q--)j=out.findIndex(o=>o.i===r[q].i);out.splice(j+1,0,x)});
+ }
+ const nx=(Array.isArray(xa.nghi_thuc)?xa.nghi_thuc:[]).map(normN).filter(x=>x.t),nt=goc&&JSON.stringify(goc.nghi_thuc)===JSON.stringify(xa.nghi_thuc)?c.nt:nx;
+ return{h:out,nt}
+}
+let dbBan=0;
+async function dongBo(noi){
+ const k=lsGet(KH);if(!k||dbBan||$('#sheet').classList.contains('open'))return;dbBan=1;
+ try{
+  const f=await fetch('so.enc?t='+Date.now(),{cache:'no-store'});if(!f.ok)throw new Error('mang');
+  const a=b64((await f.text()).trim()),key=await crypto.subtle.importKey('raw',b64(k),'AES-GCM',false,['decrypt']);
+  const txt=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:a.slice(0,12)},key,a.slice(12)));
+  if($('#sheet').classList.contains('open')){dbBan=0;return}
+  const cu=lsGet(GOC),xa=JSON.parse(txt);if(!Array.isArray(xa.viec)||!xa.viec.length)throw new Error('rong');
+  if(txt!==cu){const m=tronSo(xa,cu?JSON.parse(cu):null);setCfg(m.h,m.nt);localStorage.setItem(GOC,txt)}
+  localStorage.setItem(DBT,String(Date.now()));rBackup();if(noi)$('#bMsg').textContent='Đã bật tự cập nhật Sổ: '+habits().length+' việc. Từ nay chỉ cần mở app.';
+ }catch(e){if(noi){try{localStorage.removeItem(KH)}catch(_){}$('#bMsg').textContent='Chưa bật được tự cập nhật: chìa sai hoặc mất mạng. Dán lại để thử lần nữa.'}}
+ dbBan=0
+}
 function restore(txt){
+ const mk=/^\s*NN1:([A-Za-z0-9_-]{43}=?)\s*$/.exec(txt);
+ if(mk){try{localStorage.setItem(KH,mk[1]);localStorage.removeItem(GOC)}catch(e){}$('#bText').value='';$('#bMsg').textContent='Đang kết nối…';dongBo(true);return}
  let o;try{o=JSON.parse(txt)}catch(e){$('#bMsg').textContent='Không đọc được dữ liệu. Kiểm tra lại đoạn dán hoặc file.';return}
  if(o&&Array.isArray(o.viec)){const h=o.viec.map(normI).filter(x=>x.t),nt=(Array.isArray(o.nghi_thuc)?o.nghi_thuc:[]).map(normN).filter(x=>x.t);
   if(!h.length){$('#bMsg').textContent='File mẫu Sổ không có việc nào.';return}
@@ -664,7 +698,7 @@ document.addEventListener('click',e=>{
   const bl=new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),u=URL.createObjectURL(bl),el=document.createElement('a');el.href=u;el.download='mau-so-nhip-ngay.json';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);$('#bMsg').textContent='Đã tạo file mẫu Sổ.'}catch(e){$('#bMsg').textContent='Máy không tải được file.'}}
  else if(A==='hdel'){if(arm(b)){const h=habits();if(h[+b.dataset.i]&&h[+b.dataset.i].i===editV)editV=null;h.splice(+b.dataset.i,1);setCfg(h)}}
 });
-$('#bFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#bText').value=String(r.result);e.target.value='';$('#bMsg').textContent=/"viec"\s*:/.test(String(r.result))?'Đã đọc file mẫu Sổ. Bấm Khôi phục 2 lần để thay danh sách Sổ.':'Đã đọc file sao lưu. Bấm Khôi phục 2 lần để thay toàn bộ dữ liệu.'};r.readAsText(f)});
+$('#bFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#bText').value=String(r.result);e.target.value='';$('#bMsg').textContent=/^\s*NN1:/.test(String(r.result))?'Đã đọc chìa khoá Sổ. Bấm Khôi phục 2 lần để bật tự cập nhật (dữ liệu trên máy vẫn giữ).':/"viec"\s*:/.test(String(r.result))?'Đã đọc file mẫu Sổ. Bấm Khôi phục 2 lần để thay danh sách Sổ.':'Đã đọc file sao lưu. Bấm Khôi phục 2 lần để thay toàn bộ dữ liệu.'};r.readAsText(f)});
 $('#bsheet').addEventListener('click',e=>{if(e.target.id==='bsheet'){$('#bsheet').classList.remove('open');render()}});
 $('#msheet').addEventListener('click',e=>{if(e.target.id==='msheet'){$('#msheet').classList.remove('open');render()}});
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-add]');if(!f)return;e.preventDefault();
@@ -709,8 +743,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.m
 function route(){const ae=document.activeElement;if(ae&&ae.matches&&ae.matches('[data-live]'))ae.blur();pending=false;const h=location.hash.slice(1);tab=['hom-nay','tuan','muc-tieu','nam','tong-ket'].includes(h)?h:'hom-nay';render();scrollTo(0,0)}
 addEventListener('hashchange',route);
 function tick(){const t=tzKey();if(t!==today){if(sel===today)sel=t;today=t;render()}}
-setInterval(tick,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
-modeNote();route();
+setInterval(tick,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();dongBo()}});
+modeNote();route();dongBo();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 }
 </script>
